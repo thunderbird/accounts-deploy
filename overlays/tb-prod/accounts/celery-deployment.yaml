@@ -8,6 +8,11 @@ spec:
     spec:
       containers:
         - name: accounts-celery
+          env:
+            - name: CELERY_WORKER_MAX_TASKS_PER_CHILD
+              value: "1000"
+            - name: CELERY_WORKER_MAX_MEMORY_PER_CHILD
+              value: "1048576"
           resources:
             requests:
               cpu: 250m
