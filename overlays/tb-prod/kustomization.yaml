@@ -16,7 +16,7 @@ images:
 # Pinned to the thunderbird-accounts main commit sha that published the image.
 - name: REPLACE_ACCOUNTS_ECR/accounts
   newName: ghcr.io/thunderbird/thunderbird-accounts
-  digest: sha256:8ab21e6b90200a60dba4fa5bc9281c25c8e6bd8bf9fc4118c0a483e8a9edd13e
+  digest: sha256:228360f053c8aacdabd2b11dd94fb2cb4d3cb8023174fd87433823609b16aea7
 patches:
 # Env-specific, non-secret config (hosts, URLs, public base URL).
 - path: accounts/configmap.yaml
