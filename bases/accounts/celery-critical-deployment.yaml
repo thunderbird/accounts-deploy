@@ -88,7 +88,7 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
+                - exec /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
             initialDelaySeconds: 20
             periodSeconds: 60
             timeoutSeconds: 15
@@ -98,7 +98,7 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
+                - exec /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
             initialDelaySeconds: 60
             periodSeconds: 60
             timeoutSeconds: 15
