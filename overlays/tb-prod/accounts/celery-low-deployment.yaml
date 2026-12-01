@@ -14,4 +14,3 @@ spec:
               memory: 1Gi
             limits:
               cpu: null
-              memory: 4Gi
