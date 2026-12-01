@@ -1,0 +1,7 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts-celery-critical
+  namespace: accounts
+spec:
+  replicas: 2

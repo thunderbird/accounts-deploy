@@ -30,8 +30,9 @@ workarounds, and operational recipes.
 ```
 bases/
   accounts/   namespace, ConfigMap (non-secret env), web Deployment (Django/Uvicorn :8087),
-              celery Deployment (worker + embedded beat, single replica), Service,
-              PDB, ExternalSecret (secret bundle via ESO)
+              celery Deployments (accounts-celery for the default queue plus beat,
+              accounts-celery-critical, accounts-celery-low), Service, PDBs,
+              ExternalSecret (secret bundle via ESO)
 overlays/
   tb-dev/     public ALB (accounts.main.dev-thundermail.com) plus Tailscale Ingresses for admin
               and Flower; 1 web replica; mzla/tb-dev/* secrets
@@ -52,8 +53,13 @@ IRSA**; the pod SG is assigned to the pods via the overlay's `SecurityGroupPolic
   `manage.py migrate` + Paddle sync, then Uvicorn), mirroring ECS. dev runs a
   single web replica to avoid concurrent migrate; a dedicated migration Job is a
   planned follow-up.
-- **Celery** embeds beat (`--beat`), so it stays a **single replica** to avoid
-  double-firing scheduled tasks.
+- **Celery** runs one Deployment per queue. `accounts-celery-critical` consumes
+  `critical` (Paddle webhooks and account activation), `accounts-celery-low` consumes
+  `low` (telemetry), and `accounts-celery` consumes `celery` and runs beat. The other
+  two set `TBA_CELERY_BEAT=no`. Beat uses redbeat's Redis lock, so `accounts-celery`
+  can run several replicas without firing a schedule twice. The queue workers sit in
+  sync wave -1, so ArgoCD has them healthy before `accounts-celery` stops consuming
+  their queues.
 - **Config vs secrets**: non-secret env is in the `accounts-config` ConfigMap
   (`envFrom: configMapRef`); secrets sync from AWS Secrets Manager via the
   `accounts-secrets` ExternalSecret (`envFrom: secretRef`).

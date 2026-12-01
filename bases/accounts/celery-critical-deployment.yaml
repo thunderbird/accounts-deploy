@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts-celery-critical
+  namespace: accounts
+  annotations:
+    reloader.stakater.com/auto: "true"
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/name: accounts
+    app.kubernetes.io/component: celery-critical
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: accounts
+      app.kubernetes.io/component: celery-critical
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: accounts
+        app.kubernetes.io/component: celery-critical
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        role: general
+        kubernetes.io/arch: arm64
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: accounts
+              app.kubernetes.io/component: celery-critical
+      containers:
+        - name: accounts-celery-critical
+          image: REPLACE_ACCOUNTS_ECR/accounts:REPLACE_IMAGE_TAG
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: TBA_CELERY
+              value: "yes"
+            - name: TBA_CELERY_BEAT
+              value: "no"
+            - name: CELERY_WORKER_QUEUES
+              value: "critical"
+            - name: CELERY_WORKER_CONCURRENCY
+              value: "2"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: accounts-db
+                  key: password
+          envFrom:
+            - configMapRef:
+                name: accounts-config
+            - secretRef:
+                name: accounts-secrets
+            - configMapRef:
+                name: accounts-db-endpoint
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping -d celery@$HOSTNAME
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping -d celery@$HOSTNAME
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
