@@ -1,17 +1,11 @@
-# Accounts Celery worker (TBA_CELERY=yes runs `celery ... worker --beat`).
-#
-# The worker embeds beat (the scheduler) via --beat, so this MUST stay at a
-# SINGLE replica -- running multiple beats would double-fire scheduled tasks.
-# Splitting beat into its own singleton Deployment is a possible follow-up if the
-# worker ever needs to scale out.
-#
-# Same image + arm64 scheduling as the web Deployment; no Service (no inbound).
+# Only this worker runs beat; the redbeat lock fires each schedule once across replicas.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: accounts-celery
   namespace: accounts
   annotations:
+    argocd.argoproj.io/sync-wave: "4"
     # Reloader: auto-restart on referenced ConfigMap/Secret change (envFrom does
     # not hot-reload). No-op until the controller is installed
     # (platform-infrastructure#784).
@@ -53,6 +47,10 @@ spec:
           env:
             - name: TBA_CELERY
               value: "yes"
+            - name: CELERY_WORKER_QUEUES
+              value: "celery"
+            - name: CELERY_WORKER_CONCURRENCY
+              value: "2"
             # Net-new RDS master password (also the app DB password) from the
             # accounts-db ExternalSecret; explicit env wins over the bundle.
             - name: DATABASE_PASSWORD

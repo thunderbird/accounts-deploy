@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts-celery-low
+  namespace: accounts
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: accounts-celery-low
+          resources:
+            requests:
+              memory: 1Gi
+            limits:
+              cpu: null

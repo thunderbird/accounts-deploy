@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts-celery-low
+  namespace: accounts
+  annotations:
+    reloader.stakater.com/auto: "true"
+    argocd.argoproj.io/sync-wave: "3"
+  labels:
+    app.kubernetes.io/name: accounts
+    app.kubernetes.io/component: celery-low
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: accounts
+      app.kubernetes.io/component: celery-low
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: accounts
+        app.kubernetes.io/component: celery-low
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        role: general
+        kubernetes.io/arch: arm64
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: accounts
+              app.kubernetes.io/component: celery-low
+          matchLabelKeys:
+            - pod-template-hash
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: accounts-celery-low
+          image: REPLACE_ACCOUNTS_ECR/accounts:REPLACE_IMAGE_TAG
+          command:
+            - /app/.venv/bin/celery
+            - --app
+            - thunderbird_accounts
+            - worker
+            - --loglevel
+            - INFO
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: TBA_CELERY
+              value: "yes"
+            - name: TBA_CELERY_BEAT
+              value: "no"
+            - name: CELERY_WORKER_QUEUES
+              value: "low"
+            - name: CELERY_WORKER_CONCURRENCY
+              value: "2"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: accounts-db
+                  key: password
+          envFrom:
+            - configMapRef:
+                name: accounts-config
+            - secretRef:
+                name: accounts-secrets
+            - configMapRef:
+                name: accounts-db-endpoint
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - exec /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
+            initialDelaySeconds: 20
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - exec /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 2Gi
