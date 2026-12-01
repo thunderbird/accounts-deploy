@@ -5,6 +5,7 @@ metadata:
   name: accounts-celery
   namespace: accounts
   annotations:
+    argocd.argoproj.io/sync-wave: "4"
     # Reloader: auto-restart on referenced ConfigMap/Secret change (envFrom does
     # not hot-reload). No-op until the controller is installed
     # (platform-infrastructure#784).
@@ -48,6 +49,8 @@ spec:
               value: "yes"
             - name: CELERY_WORKER_QUEUES
               value: "celery"
+            - name: CELERY_WORKER_CONCURRENCY
+              value: "2"
             # Net-new RDS master password (also the app DB password) from the
             # accounts-db ExternalSecret; explicit env wins over the bundle.
             - name: DATABASE_PASSWORD

@@ -29,8 +29,6 @@ data:
   REDIS_CELERY_RESULTS_DB: "6"
   REDIS_SHARED_DB: "10"
 
-  CELERY_TASK_ROUTING: "true"
-
   # CSRF hardening (served behind TLS-terminating ingress/tunnel).
   CSRF_SECURE: "True"
   CSRF_HTTPONLY: "True"

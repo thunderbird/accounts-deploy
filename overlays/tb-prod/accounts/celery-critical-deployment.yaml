@@ -5,3 +5,10 @@ metadata:
   namespace: accounts
 spec:
   replicas: 2
+  template:
+    spec:
+      containers:
+        - name: accounts-celery-critical
+          resources:
+            limits:
+              cpu: null

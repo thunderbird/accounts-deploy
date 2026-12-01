@@ -5,7 +5,7 @@ metadata:
   namespace: accounts
   annotations:
     reloader.stakater.com/auto: "true"
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "3"
   labels:
     app.kubernetes.io/name: accounts
     app.kubernetes.io/component: celery-low
@@ -27,9 +27,27 @@ spec:
       nodeSelector:
         role: general
         kubernetes.io/arch: arm64
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: accounts
+              app.kubernetes.io/component: celery-low
+          matchLabelKeys:
+            - pod-template-hash
+      terminationGracePeriodSeconds: 60
       containers:
         - name: accounts-celery-low
           image: REPLACE_ACCOUNTS_ECR/accounts:REPLACE_IMAGE_TAG
+          command:
+            - /app/.venv/bin/celery
+            - --app
+            - thunderbird_accounts
+            - worker
+            - --loglevel
+            - INFO
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -61,9 +79,9 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping -d celery@$HOSTNAME
+                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
             initialDelaySeconds: 20
-            periodSeconds: 30
+            periodSeconds: 60
             timeoutSeconds: 15
             failureThreshold: 3
           livenessProbe:
@@ -71,11 +89,11 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping -d celery@$HOSTNAME
+                - /app/.venv/bin/celery --app thunderbird_accounts inspect ping --timeout 5 -d celery@$HOSTNAME
             initialDelaySeconds: 60
             periodSeconds: 60
             timeoutSeconds: 15
-            failureThreshold: 3
+            failureThreshold: 10
           resources:
             requests:
               cpu: 250m

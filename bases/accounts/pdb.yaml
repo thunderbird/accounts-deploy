@@ -1,6 +1,6 @@
-# PodDisruptionBudget for the Accounts web pods. Base keeps 1 web pod available;
-# with prod running >=2 replicas this allows a node drain to proceed one pod at a
-# time.
+# PodDisruptionBudgets for the Accounts web and critical Celery pods. Base keeps 1 web
+# pod available; with prod running >=2 replicas this allows a node drain to proceed one
+# pod at a time.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
