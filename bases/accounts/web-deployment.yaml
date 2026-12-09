@@ -56,6 +56,10 @@ spec:
         # non-root is a follow-up (a thunderbird-accounts change).
         seccompProfile:
           type: RuntimeDefault
+      # The 15 s preStop sleep below counts against this budget; the remaining 30 s
+      # (the Kubernetes default) is uvicorn's time to finish in-flight requests after
+      # SIGTERM.
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         role: general
         kubernetes.io/arch: arm64
@@ -79,6 +83,17 @@ spec:
             - name: http
               containerPort: 8087
               protocol: TCP
+          # Keep serving for 15 s after the pod starts terminating. The ALB targets pod
+          # IPs (target-type ip), and the AWS Load Balancer Controller deregisters a pod
+          # when it leaves the Service endpoints, but the ALB takes a few seconds to stop
+          # sending it new requests. scripts/entry.sh execs uv, which forwards SIGTERM
+          # to uvicorn (thunderbird/thunderbird-accounts#1546); uvicorn then stops
+          # accepting connections within about 0.1 s, so without this sleep those
+          # requests get a 502.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 15
           env:
             # Net-new RDS master password (also the app DB password) from the
             # accounts-db ExternalSecret; explicit env wins over the bundle.
