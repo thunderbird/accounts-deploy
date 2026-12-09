@@ -56,6 +56,7 @@ spec:
         # non-root is a follow-up (a thunderbird-accounts change).
         seccompProfile:
           type: RuntimeDefault
+      terminationGracePeriodSeconds: 45
       nodeSelector:
         role: general
         kubernetes.io/arch: arm64
@@ -79,6 +80,10 @@ spec:
             - name: http
               containerPort: 8087
               protocol: TCP
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 15
           env:
             # Net-new RDS master password (also the app DB password) from the
             # accounts-db ExternalSecret; explicit env wins over the bundle.
