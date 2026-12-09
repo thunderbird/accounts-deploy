@@ -21,7 +21,7 @@ resources:
 images:
 - name: REPLACE_ACCOUNTS_ECR/accounts
   newName: ghcr.io/thunderbird/thunderbird-accounts
-  digest: sha256:4244d1b8c7ca862826a31b376015d81b88714035a175c0d71ec490c767945dff
+  digest: sha256:724fa4bee83277aa93bdcecf56a8e429167659dfb5a03ad800b2fff21394feca
 patches:
 # Env-specific, non-secret config (hosts, URLs, public base URL).
 - path: accounts/configmap.yaml
