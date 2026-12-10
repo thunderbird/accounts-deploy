@@ -12,7 +12,7 @@ resources:
 images:
 - name: REPLACE_ACCOUNTS_ECR/accounts
   newName: ghcr.io/thunderbird/thunderbird-accounts
-  digest: sha256:289f4eb5e5bbe563b684aea94d9f241ea8a782b4987d86e0f12b01aced3bc2cb
+  digest: sha256:152b53284d6f64375c07ad387394c2c3481b092c857e9b4055ba6b1ad5f07ee1
 patches:
 - path: accounts/configmap.yaml
 - path: accounts/web-deployment.yaml
